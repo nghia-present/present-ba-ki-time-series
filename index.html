@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forecasting Melbourne Temperature and Household Appliance Energy</title>
+  <meta name="description" content="One simple forecasting method, Simple Exponential Smoothing, compared on Melbourne daily minimum temperature and ten-minute household appliance energy.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles/deck.css">
+</head>
+<body>
+  <div id="viewport" class="viewport">
+    <main id="stage" class="stage" aria-live="polite">
+
+      <!-- Slide 1: Title -->
+      <section class="slide" data-slide="1" data-steps="0" aria-label="Slide 1: Title">
+        <div class="s1-header">
+          <h1 class="title-cover">Forecasting Melbourne Temperature<br>and Household Appliance&nbsp;Energy</h1>
+          <p class="s1-group">Group 3</p>
+        </div>
+        <div class="s1-visual" role="img" aria-label="Two real-data series: Melbourne daily minimum temperature from 1987 to 1990 showing smooth yearly waves, above household appliance energy every ten minutes from 30 April to 27 May 2016 showing a low floor with sharp peaks.">
+          <svg id="s1-svg" class="chart-svg" viewBox="0 0 1720 540" width="1720" height="540"></svg>
+        </div>
+      </section>
+
+      <!-- Slide 2: Research question and Melbourne data -->
+      <section class="slide" data-slide="2" data-steps="2" aria-label="Slide 2: Research question and Melbourne data">
+        <h1 class="slide-headline">Which series is forecast better, and&nbsp;why?</h1>
+        <div class="s2-lead">
+          <p class="body-text">One method, Simple Exponential Smoothing, forecasts both series one step&nbsp;ahead.</p>
+          <p class="body-text">°C and Wh are different units, so errors are compared in relative&nbsp;terms.</p>
+        </div>
+        <div class="s2-chart-wrap">
+          <div class="chart-title build-el" data-build="1">Melbourne daily minimum temperature, <span data-fact="mel_verified">3,647</span> verified&nbsp;readings</div>
+          <div class="s2-chart-box" role="img" aria-label="Melbourne daily minimum temperature from 1981 to 1990 showing ten repeating yearly waves, mean 11.19 degrees Celsius, and highest reading 26.3 degrees Celsius on 15 February 1982.">
+            <svg id="s2-grid-svg" class="chart-svg chart-grid-svg" viewBox="0 0 1720 620" width="1720" height="620" aria-hidden="true"></svg>
+            <canvas id="s2-canvas" class="chart-canvas"></canvas>
+            <svg id="s2-svg" class="chart-svg" viewBox="0 0 1720 620" width="1720" height="620"></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 3: Melbourne cleaning and yearly cycle -->
+      <section class="slide" data-slide="3" data-steps="3" aria-label="Slide 3: Melbourne cleaning and yearly cycle">
+        <h1 class="slide-headline">Five dates set aside, one clear yearly&nbsp;cycle</h1>
+        <div class="s3-grid">
+          <div class="s3-copy">
+            <p class="body-text build-el" data-build="1">Two dates are absent and three readings carry a question&nbsp;mark.</p>
+            <p class="body-text build-el" data-build="1">The model receives the last verified value instead. These dates are never&nbsp;scored.</p>
+            <p class="body-text build-el" data-build="2">All <span data-fact="mel_high_kept">13</span> unusually warm readings are&nbsp;kept.</p>
+            <p class="body-text build-el" data-build="3">The February median is above the July median in all ten&nbsp;years.</p>
+          </div>
+          <div class="s3-chart-wrap">
+            <div class="chart-title s3-chart-title">Each dot is one&nbsp;day</div>
+            <div class="s3-chart-box" role="img" aria-label="Ten years of Melbourne daily minimum temperatures folded onto one calendar year from January to December, showing five filled dates set aside, thirteen warm readings kept, and monthly medians from 15.05 degrees Celsius in February to 7.00 degrees Celsius in July.">
+              <svg id="s3-grid-svg" class="chart-svg chart-grid-svg" viewBox="0 0 1136 740" width="1136" height="740" aria-hidden="true"></svg>
+              <canvas id="s3-canvas" class="chart-canvas"></canvas>
+              <svg id="s3-svg" class="chart-svg" viewBox="0 0 1136 740" width="1136" height="740"></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 4: Appliances data and completeness -->
+      <section class="slide" data-slide="4" data-steps="3" aria-label="Slide 4: Appliances data and completeness">
+        <h1 class="slide-headline">Every ten-minute reading is&nbsp;present</h1>
+        <div class="s4-grid">
+          <div class="s4-stats-col">
+            <p class="body-compact s4-place">One house in Belgium, 11 January to 27 May&nbsp;2016.</p>
+            <div class="s4-rule build-el" data-build="1"></div>
+            <div class="s4-kpi-group build-el" data-build="1">
+              <div class="s4-kpi-main">
+                <div class="kpi-counter ink-app"><span id="s4-counter" data-fact="app_readings">19,735</span></div>
+                <div class="s4-kpi-label">readings</div>
+              </div>
+              <div class="s4-kpi-zeros" id="s4-zeros">
+                <div class="s4-zero-item">
+                  <div class="kpi-mid"><span data-fact="app_missing">0</span></div>
+                  <div class="s4-kpi-label">missing</div>
+                </div>
+                <div class="s4-zero-item">
+                  <div class="kpi-mid"><span data-fact="app_duplicates">0</span></div>
+                  <div class="s4-kpi-label">duplicates</div>
+                </div>
+              </div>
+            </div>
+            <div class="s4-rule build-el" data-build="3"></div>
+            <p class="body-compact s4-fence-copy build-el" data-build="3">All <span data-fact="app_high_kept">2,138</span> unusually high readings, above <span data-fact="app_fence">175</span>&nbsp;Wh, are&nbsp;kept.</p>
+            <div class="s4-legend-wrap">
+              <svg id="s4-legend-svg" class="chart-svg" viewBox="0 0 488 68" width="488" height="68" aria-hidden="true"></svg>
+            </div>
+          </div>
+          <div class="s4-chart-col">
+            <div class="s4-chart-box" role="img" aria-label="Complete ten-minute appliance energy grid of 138 days by 144 daily slots from 11 January to 27 May 2016, with zero missing cells, 42 readings on the first day, 109 on the last day, and a maximum of 1,080 Wh on 16 January at 18:50.">
+              <canvas id="s4-canvas" class="s4-heat-canvas"></canvas>
+              <svg id="s4-svg" class="chart-svg" viewBox="0 0 1196 764" width="1196" height="764"></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 5: Daily pattern and expectations -->
+      <section class="slide" data-slide="5" data-steps="3" aria-label="Slide 5: Daily pattern and expectations">
+        <h1 class="slide-headline">Energy use peaks and varies most around&nbsp;18:00</h1>
+        <div class="s5-grid">
+          <div class="s5-chart-wrap">
+            <div class="chart-title s5-chart-title">Median reading in each hour of the&nbsp;day</div>
+            <div class="s5-chart-box" role="img" aria-label="Hourly appliance energy median from 00:00 to 23:00 with first-to-third quartile band: 50 Wh at 00:00 rising to 120 Wh median and 100 to 250 Wh middle half at 18:00.">
+              <svg id="s5-svg" class="chart-svg" viewBox="0 0 990 730" width="990" height="730"></svg>
+            </div>
+          </div>
+          <div class="s5-copy-col">
+            <div class="s5-block build-el" data-build="2">
+              <p class="body-text"><span class="strong-label">Appliances:</span> mean <span class="ink-app strong-label"><span data-fact="app_mean">97.69</span>&nbsp;Wh</span>, median <span class="ink-app strong-label"><span data-fact="app_median">60</span>&nbsp;Wh</span>. Short, high peaks pull the mean&nbsp;up.</p>
+              <p class="body-text s5-gap"><span class="strong-label">Melbourne:</span> mean <span class="ink-mel strong-label"><span data-fact="mel_mean">11.19</span>&nbsp;°C</span>, median <span class="ink-mel strong-label"><span data-fact="mel_median">11.0</span>&nbsp;°C</span>. Almost&nbsp;equal.</p>
+            </div>
+            <div class="s5-rule build-el" data-build="3"></div>
+            <div class="s5-block build-el" data-build="3">
+              <p class="s5-subhead">Expected before scoring:</p>
+              <ol class="s5-list">
+                <li>Forecasts lag behind sudden&nbsp;peaks.</li>
+                <li>Melbourne has the lower relative&nbsp;error.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 6: The model -->
+      <section class="slide" data-slide="6" data-steps="3" aria-label="Slide 6: The model">
+        <h1 class="slide-headline">Recent readings count&nbsp;most</h1>
+        <p class="body-text s6-intro">Simple Exponential Smoothing keeps one level. It has no trend and no&nbsp;season.</p>
+        <div class="s6-equations">
+          <div class="s6-eq-row">
+            <div class="equation" role="math" aria-label="Forecast for time t plus 1 made at time t equals the level at time t">
+              <span class="eq-var">ŷ</span><sub class="eq-sub"><i>t</i>+1|<i>t</i></sub>
+              <span class="eq-op">=</span>
+              <span class="eq-var">ℓ</span><sub class="eq-sub"><i>t</i></sub>
+            </div>
+            <p class="eq-gloss">The next forecast <span class="eq-sym">ŷ</span> is the current level&nbsp;<span class="eq-sym">ℓ</span>.</p>
+          </div>
+          <div class="s6-eq-row build-el" data-build="1">
+            <div class="equation" role="math" aria-label="Level at time t equals alpha times the reading at time t plus one minus alpha times the level at time t minus 1">
+              <span class="eq-var">ℓ</span><sub class="eq-sub"><i>t</i></sub>
+              <span class="eq-op">=</span>
+              <span class="eq-alpha">α</span>&thinsp;<span class="eq-var">y</span><sub class="eq-sub"><i>t</i></sub>
+              <span class="eq-op">+</span>
+              (1 &minus; <span class="eq-alpha">α</span>)&thinsp;<span class="eq-var">ℓ</span><sub class="eq-sub"><i>t</i>&minus;1</sub>
+            </div>
+            <p class="eq-gloss">The level moves a share <span class="sym-alpha">α</span> of the way towards the new reading&nbsp;<span class="eq-sym">y</span>.</p>
+          </div>
+        </div>
+        <div class="s6-rule build-el" data-build="2"></div>
+        <div class="s6-chart-wrap">
+          <div class="chart-title s6-chart-title build-el" data-build="2">Weight of each past reading in the&nbsp;forecast</div>
+          <div class="s6-chart-box" role="img" aria-label="Weight placed on past readings under Simple Exponential Smoothing: Melbourne with alpha 0.414 puts 96 percent of weight on the last six days, while Appliances with alpha 0.888 puts 99 percent on the last two readings.">
+            <svg id="s6-svg" class="chart-svg" viewBox="0 0 1720 516" width="1720" height="516"></svg>
+          </div>
+          <div class="s6-captions">
+            <p class="s6-caption build-el" data-build="2">Six days hold <span class="ink-mel strong-label"><span data-fact="mel_six_day_weight">96</span>%</span> of the&nbsp;weight</p>
+            <p class="s6-caption build-el" data-build="3">Two readings hold <span class="ink-app strong-label"><span data-fact="app_two_reading_weight">99</span>%</span> of the&nbsp;weight</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 7: Melbourne split, fit and forecasts -->
+      <section class="slide" data-slide="7" data-steps="2" aria-label="Slide 7: Melbourne split, fit and forecasts">
+        <h1 class="slide-headline">Melbourne: the forecast reacts one day&nbsp;late</h1>
+        <div class="s7-meta">
+          <p class="meta-item"><span class="strong-label">Training:</span> 1981 to 1988, <span data-fact="mel_train_days">2,922</span>&nbsp;days</p>
+          <p class="meta-item"><span class="strong-label">Test:</span> 1989 to 1990, <span data-fact="mel_test_days">730</span>&nbsp;days, all&nbsp;scored</p>
+          <p class="meta-item build-el" data-build="1"><span class="strong-label">α = <span class="ink-mel" data-fact="mel_alpha">0.414</span></span>, fitted on the training years&nbsp;only</p>
+        </div>
+        <div class="s7-chart-box" role="img" aria-label="Melbourne ten-year overview split at 1 January 1989, above an enlarged window from 1 December 1988 to 28 February 1989 showing actual temperatures in blue and one-step forecasts in near-black reacting one day late.">
+          <svg id="s7-svg" class="chart-svg" viewBox="0 0 1720 756" width="1720" height="756"></svg>
+        </div>
+      </section>
+
+      <!-- Slide 8: Appliances split -->
+      <section class="slide" data-slide="8" data-steps="2" aria-label="Slide 8: Appliances split">
+        <h1 class="slide-headline">Appliances: the last <span data-fact="app_test_dates">28</span> days are held&nbsp;back</h1>
+        <div class="s8-meta">
+          <p class="meta-item"><span class="strong-label">Training:</span> 11 January to 29 April, <span data-fact="app_train_n">15,738</span>&nbsp;readings</p>
+          <p class="meta-item build-el" data-build="2"><span class="strong-label">Test:</span> 30 April to 27 May, <span data-fact="app_test_n">3,997</span>&nbsp;readings, all&nbsp;scored</p>
+          <p class="meta-item build-el" data-build="1"><span class="strong-label">α = <span class="ink-app" data-fact="app_alpha">0.888</span></span>, fitted on the training part&nbsp;only</p>
+        </div>
+        <div class="s8-chart-box" role="img" aria-label="Full appliance energy series from 11 January to 27 May 2016 split at 30 April, with training readings up to 1,080 Wh on 16 January in pale orange and test readings up to 850 Wh on 26 May in full orange.">
+          <svg id="s8-grid-svg" class="chart-svg chart-grid-svg" viewBox="0 0 1720 710" width="1720" height="710" aria-hidden="true"></svg>
+          <canvas id="s8-canvas" class="chart-canvas"></canvas>
+          <svg id="s8-svg" class="chart-svg" viewBox="0 0 1720 710" width="1720" height="710"></svg>
+        </div>
+      </section>
+
+      <!-- Slide 9: One forecast, step by step -->
+      <section class="slide" data-slide="9" data-steps="4" aria-label="Slide 9: One forecast, step by step">
+        <h1 class="slide-headline">Each forecast is stored before its reading&nbsp;arrives</h1>
+        <div class="s9-grid">
+          <div class="s9-steps">
+            <p class="s9-step s9-numbered build-el" data-build="1"><span class="s9-num">1. </span><span>Store the&nbsp;forecast.</span></p>
+            <p class="s9-step s9-numbered build-el" data-build="2"><span class="s9-num">2. </span><span>See the reading. The error <i>e</i> is reading minus&nbsp;forecast.</span></p>
+            <div class="s9-step build-el" data-build="3">
+              <p class="s9-numbered"><span class="s9-num">3. </span><span>Update the&nbsp;level:</span></p>
+              <p class="s9-calc" role="math" aria-label="0.888 times 50 plus 0.112 times 58.00 equals 50.90">
+                <span data-fact="app_alpha">0.888</span> &times; <span class="ink-app strong-label" data-fact="step_actual_1">50</span> + <span data-fact="app_one_minus_alpha">0.112</span> &times; <span data-fact="step_forecast_1">58.00</span> = <strong data-fact="step_forecast_2">50.90</strong>
+              </p>
+            </div>
+            <div class="s9-rule build-el" data-build="4"></div>
+            <p class="s9-step s9-note build-el" data-build="4">α is never&nbsp;refitted.</p>
+          </div>
+          <div class="s9-chart-box" role="img" aria-label="Three ten-minute slots on 30 April 2016 at 00:00, 00:10, and 00:20 showing forecasts 58.00, 50.90, and 50.10 Wh stored before actual readings 50, 50, and 40 Wh are uncovered.">
+            <svg id="s9-svg" class="chart-svg" viewBox="0 0 990 744" width="990" height="744"></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 10: Error measures and the Melbourne result -->
+      <section class="slide" data-slide="10" data-steps="4" aria-label="Slide 10: Error measures and the Melbourne result">
+        <h1 class="slide-headline">Melbourne forecasts miss by <span data-fact="mel_mae">1.88</span>&nbsp;°C on&nbsp;average</h1>
+        <div class="s10-defs-band">
+          <div class="s10-def build-el" data-build="1">
+            <p class="s10-eq" role="math" aria-label="MAE equals mean of absolute error"><strong>MAE</strong> = mean of |<i>e</i>|.</p>
+            <p class="body-compact">Average size of a&nbsp;miss.</p>
+          </div>
+          <div class="s10-def build-el" data-build="2">
+            <p class="s10-eq" role="math" aria-label="RMSE equals square root of the mean of squared error"><strong>RMSE</strong> = square root of the mean of <i>e</i>&sup2;.</p>
+            <p class="body-compact">Large misses count&nbsp;more.</p>
+          </div>
+          <div class="s10-def build-el" data-build="3">
+            <p class="s10-eq" role="math" aria-label="MASE equals MAE divided by Q"><strong>MASE</strong> = MAE / <i>Q</i>.</p>
+            <p class="body-compact"><i>Q</i> is the average size of a one-day change in training. MASE below 1: the miss is smaller than that&nbsp;change.</p>
+          </div>
+        </div>
+        <div class="s10-divider build-el" data-build="1"></div>
+        <div class="s10-chart-box" role="img" aria-label="Horizontal bar comparison for Melbourne test errors from 0 to 2.5 degrees Celsius: MAE 1.88, RMSE 2.41, training step scale Q 2.18 with MAE inside giving MASE 0.864, and repeating yesterday's value at 1.95.">
+          <svg id="s10-svg" class="chart-svg" viewBox="0 0 1720 556" width="1720" height="556"></svg>
+        </div>
+        <p class="body-compact s10-frost build-el" data-build="4">Still a large miss for frost planning near 0&nbsp;°C.</p>
+      </section>
+
+      <!-- Slide 11: Both series compared -->
+      <section class="slide" data-slide="11" data-steps="3" aria-label="Slide 11: Both series compared">
+        <h1 class="slide-headline">The two series score almost the&nbsp;same</h1>
+        <div class="s11-hero">
+          <div class="s11-kpi-col">
+            <div class="kpi-hero ink-mel"><span data-fact="mel_mase">0.864</span></div>
+            <div class="s11-kpi-title">Melbourne MASE</div>
+            <div class="s11-kpi-sub">MAE <span data-fact="mel_mae">1.88</span>&nbsp;°C, RMSE <span data-fact="mel_rmse">2.41</span>&nbsp;°C</div>
+          </div>
+          <div class="s11-gap-col build-el" data-build="1">
+            <p class="s11-gap-text">Melbourne is ahead by about <span class="strong-label" data-fact="mase_gap">0.01</span>,<br>too small to rank&nbsp;them.</p>
+          </div>
+          <div class="s11-kpi-col s11-kpi-right build-el" data-build="1">
+            <div class="kpi-hero ink-app"><span data-fact="app_mase">0.875</span></div>
+            <div class="s11-kpi-title">Appliances MASE</div>
+            <div class="s11-kpi-sub">MAE <span data-fact="app_mae">26.54</span>&nbsp;Wh, RMSE <span data-fact="app_rmse">65.77</span>&nbsp;Wh</div>
+          </div>
+        </div>
+        <div class="s11-divider build-el" data-build="2"></div>
+        <div class="s11-chart-box build-el" data-build="2" role="img" aria-label="Horizontal dot plot on a MASE axis from 0.6 to 1.2 comparing Melbourne by test year (0.857 and 0.872), Appliances by test week (0.876, 0.809, 0.690, 1.133), and repeating the last value (0.896 for Melbourne and 0.873 for Appliances).">
+          <svg id="s11-svg" class="chart-svg" viewBox="0 0 1720 444" width="1720" height="444"></svg>
+        </div>
+        <p class="body-compact s11-bottom build-el" data-build="3">Repeating the last Appliances reading scores <span class="strong-label ink-app" data-fact="app_prev_mase">0.873</span>, almost the same as&nbsp;smoothing.</p>
+      </section>
+
+      <!-- Slide 12: The Appliances peak -->
+      <section class="slide" data-slide="12" data-steps="4" aria-label="Slide 12: The Appliances peak">
+        <h1 class="slide-headline">The forecast reacts only after a peak&nbsp;starts</h1>
+        <div class="s12-chart-box" role="img" aria-label="Appliances readings and one-step forecasts on 26 May 2016 from 15:20 to 18:10, showing the forecast 297 Wh too low at 16:30, 173 Wh too low at 16:40, and 361 Wh too high at 16:50.">
+          <svg id="s12-svg" class="chart-svg" viewBox="0 0 1720 520" width="1720" height="520"></svg>
+        </div>
+        <div class="s12-divider build-el" data-build="3"></div>
+        <div class="s12-bottom">
+          <div class="s12-avgs build-el" data-build="3">
+            <div class="s12-avg-card">
+              <div class="kpi-large ink-app"><span id="s12-rise-num" data-fact="rise_miss">240</span>&nbsp;Wh</div>
+              <p class="s12-avg-copy">too low on average when one step rises <span data-fact="jump_size">100</span>&nbsp;Wh or&nbsp;more</p>
+            </div>
+            <div class="s12-avg-card">
+              <div class="kpi-large ink-primary"><span id="s12-fall-num" data-fact="fall_miss">195</span>&nbsp;Wh</div>
+              <p class="s12-avg-copy">too high on average when one step falls <span data-fact="jump_size">100</span>&nbsp;Wh or&nbsp;more</p>
+            </div>
+          </div>
+          <div class="s12-bars-col build-el" data-build="4">
+            <p class="s12-bars-title">Readings above <span data-fact="app_fence">175</span>&nbsp;Wh</p>
+            <div class="s12-bars-svg-wrap" role="img" aria-label="Two horizontal percentage bars on a 0 to 100 percent axis: readings above 175 Wh account for 9.1 percent of the test and 74.0 percent of the squared error.">
+              <svg id="s12-bars-svg" class="chart-svg" viewBox="0 0 844 210" width="844" height="210"></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 13: Answer, limits and next steps -->
+      <section class="slide" data-slide="13" data-steps="2" aria-label="Slide 13: Answer, limits and next steps">
+        <h1 class="slide-headline">Neither series is forecast clearly&nbsp;better</h1>
+        <p class="s13-answer">Melbourne errors reflect day-to-day weather. Appliances errors pile up at the&nbsp;peaks.</p>
+        <div class="s13-scale-wrap build-el" data-build="1" role="img" aria-label="True-scale 24-hour comparison: one Melbourne step of one day above one Appliances step of ten minutes, 1/144 of the width, repeated 144 times to fill the day.">
+          <svg id="s13-svg" class="chart-svg" viewBox="0 0 1720 222" width="1720" height="222"></svg>
+        </div>
+        <div class="s13-table-wrap build-el" data-build="1">
+          <table class="s13-table">
+            <thead>
+              <tr>
+                <th>Limit</th>
+                <th class="s13-next-col">Next step</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>A day against ten minutes</td>
+                <td class="s13-next-col">Forecast Appliances <span data-fact="step_ratio">144</span> steps ahead</td>
+              </tr>
+              <tr>
+                <td><span data-fact="app_test_dates">28</span> Appliances test days</td>
+                <td class="s13-next-col">Repeat over several test windows</td>
+              </tr>
+              <tr>
+                <td>No seasonal term</td>
+                <td class="s13-next-col">Try Holt-Winters or SARIMA</td>
+              </tr>
+              <tr>
+                <td>Point forecasts only</td>
+                <td class="s13-next-col">Add prediction intervals</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Slide 14: References -->
+      <section class="slide" data-slide="14" data-steps="0" aria-label="Slide 14: References">
+        <h1 class="slide-headline">References</h1>
+        <ul class="ref-list">
+          <li>Brabban, P. (2019). <em>Daily minimum temperatures in Melbourne</em> (Version 2) [Data set]. Kaggle. <a href="https://www.kaggle.com/datasets/paulbrabban/daily-minimum-temperatures-in-melbourne" target="_blank" rel="noopener">https://www.kaggle.com/datasets/paulbrabban/daily-minimum-temperatures-in-melbourne</a></li>
+          <li>Candanedo, L. (2017). <em>Appliances energy prediction</em> [Data set]. UCI Machine Learning Repository. <a href="https://doi.org/10.24432/C5VC8G" target="_blank" rel="noopener">https://doi.org/10.24432/C5VC8G</a></li>
+          <li>Chai, T., &amp; Draxler, R. R. (2014). Root mean square error (RMSE) or mean absolute error (MAE)? Arguments against avoiding RMSE in the literature. <em>Geoscientific Model Development, 7</em>(3), 1247-1250. <a href="https://doi.org/10.5194/gmd-7-1247-2014" target="_blank" rel="noopener">https://doi.org/10.5194/gmd-7-1247-2014</a></li>
+          <li>Gardner, E. S., Jr. (1985). Exponential smoothing: The state of the art. <em>Journal of Forecasting, 4</em>(1), 1-28. <a href="https://doi.org/10.1002/for.3980040103" target="_blank" rel="noopener">https://doi.org/10.1002/for.3980040103</a></li>
+          <li>Hyndman, R. J., &amp; Athanasopoulos, G. (2021). <em>Forecasting: Principles and practice</em> (3rd ed.). OTexts. <a href="https://otexts.com/fpp3/" target="_blank" rel="noopener">https://otexts.com/fpp3/</a></li>
+          <li>Hyndman, R. J., &amp; Koehler, A. B. (2006). Another look at measures of forecast accuracy. <em>International Journal of Forecasting, 22</em>(4), 679-688. <a href="https://doi.org/10.1016/j.ijforecast.2006.03.001" target="_blank" rel="noopener">https://doi.org/10.1016/j.ijforecast.2006.03.001</a></li>
+          <li>Seabold, S., &amp; Perktold, J. (2010). Statsmodels: Econometric and statistical modeling with Python. In <em>Proceedings of the 9th Python in Science Conference</em> (pp. 92-96). <a href="https://doi.org/10.25080/Majora-92bf1922-011" target="_blank" rel="noopener">https://doi.org/10.25080/Majora-92bf1922-011</a></li>
+        </ul>
+      </section>
+
+      <!-- Always-visible chrome -->
+      <div id="slide-counter" class="slide-counter" aria-live="off">1 / 14</div>
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+
+      <!-- Idle-hiding controls -->
+      <nav id="controls" class="controls" aria-label="Slide controls">
+        <button id="btn-prev" class="ctrl-btn" type="button" aria-label="Previous step or slide">Prev</button>
+        <button id="btn-next" class="ctrl-btn" type="button" aria-label="Next step or slide">Next</button>
+        <button id="btn-fs" class="ctrl-btn" type="button" aria-label="Toggle fullscreen" aria-pressed="false">Fullscreen</button>
+      </nav>
+    </main>
+  </div>
+
+  <script src="assets/data/series.js"></script>
+  <script src="scripts/charts.js"></script>
+  <script src="scripts/slides.js"></script>
+  <script src="scripts/deck.js"></script>
+</body>
+</html>
