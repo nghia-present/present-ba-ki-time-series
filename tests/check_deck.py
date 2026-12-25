@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Playwright verification suite for the 14-slide presentation deck."""
+"""Playwright verification suite for the 21-slide presentation deck."""
 
 import argparse
 import concurrent.futures
@@ -17,6 +17,8 @@ sys.path.insert(0, str(ROOT / "tests"))
 import check_numbers  # noqa: E402
 
 SUBPATH = "/present-ba-ki-time-series/"
+SLIDE_COUNT = 21
+EXPECTED_STATES = 56
 VIEWPORTS = [
     (1280, 720),
     (1920, 1080),
@@ -244,32 +246,34 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
         page.goto(url, wait_until="networkidle")
         page.wait_for_timeout(120)
 
-        # 1. Confirm 14 slides
+        # 1. Confirm slide count and total build states
         slide_count = page.locator("section.slide").count()
-        if slide_count != 14:
-            errors.append(f"Expected 14 slides, found {slide_count}")
+        if slide_count != SLIDE_COUNT:
+            errors.append(f"Expected {SLIDE_COUNT} slides, found {slide_count}")
         stats["slides"] = slide_count
 
         step_counts = [
-            page.evaluate(f"window.DECK.maxStep({i})") for i in range(1, 15)
+            page.evaluate(f"window.DECK.maxStep({i})") for i in range(1, SLIDE_COUNT + 1)
         ]
         total_states = sum(s + 1 for s in step_counts)
+        if total_states != EXPECTED_STATES:
+            errors.append(f"Expected {EXPECTED_STATES} build states, found {total_states}")
         stats["states"] = total_states
 
         # 2. Full forward walk via keyboard (testing ArrowRight, ArrowDown, PageDown, Space, Enter)
         forward_keys = ["ArrowRight", "Space", "ArrowDown", "PageDown", "Enter"]
         key_idx = 0
         visited_forward = []
-        for s in range(1, 15):
+        for s in range(1, SLIDE_COUNT + 1):
             for st in range(step_counts[s - 1] + 1):
                 cur = page.evaluate("window.DECK.state")
                 counter = page.locator("#slide-counter").text_content().strip()
                 visited_forward.append((cur["slide"], cur["step"]))
                 if cur["slide"] != s or cur["step"] != st:
                     errors.append(f"Forward walk expected ({s}, {st}), got ({cur['slide']}, {cur['step']})")
-                if counter != f"{s} / 14":
-                    errors.append(f"Counter expected '{s} / 14', got '{counter}'")
-                if not (s == 14 and st == step_counts[13]):
+                if counter != f"{s} / {SLIDE_COUNT}":
+                    errors.append(f"Counter expected '{s} / {SLIDE_COUNT}', got '{counter}'")
+                if not (s == SLIDE_COUNT and st == step_counts[SLIDE_COUNT - 1]):
                     page.keyboard.press(forward_keys[key_idx % len(forward_keys)])
                     key_idx += 1
 
@@ -280,7 +284,7 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
         back_keys = ["ArrowLeft", "Shift+Space", "ArrowUp", "PageUp"]
         b_idx = 0
         visited_back = []
-        for s in range(14, 0, -1):
+        for s in range(SLIDE_COUNT, 0, -1):
             for st in range(step_counts[s - 1], -1, -1):
                 cur = page.evaluate("window.DECK.state")
                 visited_back.append((cur["slide"], cur["step"]))
@@ -296,8 +300,8 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
         # 4. End and Home keys
         page.keyboard.press("End")
         cur = page.evaluate("window.DECK.state")
-        if cur["slide"] != 14 or cur["step"] != step_counts[13]:
-            errors.append(f"End key landed on {cur}, expected slide 14")
+        if cur["slide"] != SLIDE_COUNT or cur["step"] != step_counts[SLIDE_COUNT - 1]:
+            errors.append(f"End key landed on {cur}, expected slide {SLIDE_COUNT}")
         page.keyboard.press("Home")
         cur = page.evaluate("window.DECK.state")
         if cur["slide"] != 1 or cur["step"] != 0:
@@ -326,7 +330,7 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
             errors.append("Fullscreen button click did not clear document.fullscreenElement")
 
         # 5b. Held key repeat check (A2 / C4): keydown with repeat: true changes nothing
-        page.goto(f"{url}#2.0", wait_until="networkidle")
+        page.goto(f"{url}#4.0", wait_until="networkidle")
         rep_res = page.evaluate("""() => {
           const before = { ...window.DECK.state };
           const ev = new KeyboardEvent("keydown", {
@@ -346,40 +350,40 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
             errors.append("Repeat keydown check (C4): repeat ArrowRight did not call preventDefault()")
 
         # 5c. Second-entry text flash check (A1 / C3): later-step build elements must start at opacity 0
-        flash_bad = page.evaluate("""() => {
+        flash_bad = page.evaluate(f"""() => {{
           const bad = [];
-          for (let s = 2; s <= 13; s++) {
+          for (let s = 2; s < {SLIDE_COUNT}; s++) {{
             const prev = s - 1;
             window.DECK.goTo(s, window.DECK.maxStep(s), false);
             window.DECK.goTo(prev, window.DECK.maxStep(prev), false);
             window.DECK.next();
-            const sec = document.querySelector(`.slide[data-slide="${s}"]`);
-            sec.querySelectorAll("[data-build]").forEach((el) => {
+            const sec = document.querySelector(`.slide[data-slide="${{s}}"]`);
+            sec.querySelectorAll("[data-build]").forEach((el) => {{
               const need = Number(el.dataset.build);
-              if (need > 0) {
+              if (need > 0) {{
                 const op = parseFloat(getComputedStyle(el).opacity);
-                if (op > 0.001) {
-                  bad.push(`slide ${s} build ${need}: opacity=${op.toFixed(3)}`);
-                }
-              }
-            });
-          }
+                if (op > 0.001) {{
+                  bad.push(`slide ${{s}} build ${{need}}: opacity=${{op.toFixed(3)}}`);
+                }}
+              }}
+            }});
+          }}
           return bad;
-        }""")
+        }}""")
         if flash_bad:
             errors.append(
                 f"Second-entry flash check (C3): {len(flash_bad)} element(s) flashed non-zero opacity (e.g. {flash_bad[0]})"
             )
 
-        # 6. Hash deep links (#7 and #7.2) with no animation
-        page.goto(f"{url}#7", wait_until="networkidle")
+        # 6. Hash deep links (#11 and #11.2) with no animation
+        page.goto(f"{url}#11", wait_until="networkidle")
         cur = page.evaluate("window.DECK.state")
-        if cur["slide"] != 7 or cur["step"] != 0:
-            errors.append(f"Hash #7 landed on {cur}")
-        page.goto(f"{url}#7.2", wait_until="networkidle")
+        if cur["slide"] != 11 or cur["step"] != 0:
+            errors.append(f"Hash #11 landed on {cur}")
+        page.goto(f"{url}#11.2", wait_until="networkidle")
         cur = page.evaluate("window.DECK.state")
-        if cur["slide"] != 7 or cur["step"] != 2:
-            errors.append(f"Hash #7.2 landed on {cur}")
+        if cur["slide"] != 11 or cur["step"] != 2:
+            errors.append(f"Hash #11.2 landed on {cur}")
 
         # 7. Touch swipe navigation (left -> next, right -> prev)
         page.evaluate("""() => {
@@ -394,8 +398,8 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
           fire("touchend", 600, 405);
         }""")
         cur = page.evaluate("window.DECK.state")
-        if cur["slide"] != 8 or cur["step"] != 0:
-            errors.append(f"Swipe left from (7, 2) landed on {cur}, expected (8, 0)")
+        if cur["slide"] != 12 or cur["step"] != 0:
+            errors.append(f"Swipe left from (11, 2) landed on {cur}, expected (12, 0)")
 
         page.evaluate("""() => {
           function fire(type, x, y) {
@@ -409,8 +413,39 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
           fire("touchend", 900, 405);
         }""")
         cur = page.evaluate("window.DECK.state")
-        if cur["slide"] != 7 or cur["step"] != 2:
-            errors.append(f"Swipe right from (8, 0) landed on {cur}, expected (7, 2)")
+        if cur["slide"] != 11 or cur["step"] != 2:
+            errors.append(f"Swipe right from (12, 0) landed on {cur}, expected (11, 2)")
+
+        # 7b. Closing slide hides counter and progress line; slides 1, 2, 3, 20 show them
+        chrome_bad = page.evaluate(f"""() => {{
+          const bad = [];
+          const checks = [
+            {{ slide: 1, visible: true }},
+            {{ slide: 2, visible: true }},
+            {{ slide: 3, visible: true }},
+            {{ slide: {SLIDE_COUNT - 1}, visible: true }},
+            {{ slide: {SLIDE_COUNT}, visible: false }}
+          ];
+          const counter = document.getElementById("slide-counter");
+          const track = document.querySelector(".progress-track");
+          checks.forEach(({{ slide, visible }}) => {{
+            window.DECK.goTo(slide, 0, false);
+            const cOp = parseFloat(getComputedStyle(counter).opacity);
+            const tOp = parseFloat(getComputedStyle(track).opacity);
+            if (visible) {{
+              if (cOp < 0.99 || tOp < 0.99) {{
+                bad.push(`slide ${{slide}}: expected visible chrome, got counter=${{cOp}} track=${{tOp}}`);
+              }}
+            }} else {{
+              if (cOp > 0.001 || tOp > 0.001) {{
+                bad.push(`slide ${{slide}}: expected hidden chrome, got counter=${{cOp}} track=${{tOp}}`);
+              }}
+            }}
+          }});
+          return bad;
+        }}""")
+        for msg in chrome_bad:
+            errors.append(f"Closing chrome visibility check: {msg}")
 
         # 8. Every slide and every step: overflow, overlap, min font >= 26px, live data-facts, screenshots
         page.add_style_tag(content=".controls { transition: none !important; }")
@@ -421,7 +456,7 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
         if shots_dir:
             shots_dir.mkdir(parents=True, exist_ok=True)
 
-        for slide in range(1, 15):
+        for slide in range(1, SLIDE_COUNT + 1):
             max_s = step_counts[slide - 1]
             for step in range(max_s + 1):
                 page.evaluate(f"window.DECK.goTo({slide}, {step}, false); document.body.classList.add('is-idle');")
@@ -472,20 +507,20 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
         stats["min_font_where"] = min_font_where
 
         # 8b. Mid-animation interruption check: rapid keys finish animations cleanly with no lost press
-        page.goto(f"{url}#4.0", wait_until="networkidle")
+        page.goto(f"{url}#7.0", wait_until="networkidle")
         page.keyboard.press("ArrowRight")  # starts 1500ms heatmap fill and counter
         page.wait_for_timeout(120)
         page.keyboard.press("ArrowRight")  # interrupts Build 1 and moves immediately to Build 2
         cur = page.evaluate("window.DECK.state")
         counter_after = page.locator("#s4-counter").text_content().strip()
-        if cur["slide"] != 4 or cur["step"] != 2:
-            errors.append(f"Mid-animation interrupt expected (4, 2), got {cur}")
+        if cur["slide"] != 7 or cur["step"] != 2:
+            errors.append(f"Mid-animation interrupt expected (7, 2), got {cur}")
         if counter_after != facts_map["app_readings"]:
             errors.append(f"Mid-animation interrupt left counter at {counter_after!r}, want {facts_map['app_readings']!r}")
 
-        # 8c. Per-frame animation causal order checks (Slide 9 step 4 and Slide 7 step 2)
+        # 8c. Per-frame animation causal order checks (Slide 14 step 4 and Slide 11 step 2)
         s9_frame_res = page.evaluate("""() => new Promise((resolve) => {
-          window.DECK.goTo(9, 3, false);
+          window.DECK.goTo(14, 3, false);
           const svg = document.getElementById("s9-svg");
           const coverRect = svg.querySelector('rect[fill="#f5f5f7"]');
           const fc3Group = svg.querySelector('[data-fact="step_forecast_3"]').closest("g");
@@ -556,14 +591,14 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
         })""")
         if s9_frame_res["totalViolations"] > 0:
             errors.append(
-                f"Slide 9 step 4 frame check ({s9_frame_res['totalViolations']} violation(s) in {s9_frame_res['frames']} frames): "
+                f"Slide 14 step 4 frame check ({s9_frame_res['totalViolations']} violation(s) in {s9_frame_res['frames']} frames): "
                 f"{s9_frame_res['violations'][0]}"
             )
         if not s9_frame_res["done"]:
-            errors.append(f"Slide 9 step 4 frame check (C1): animation did not finish (frames={s9_frame_res['frames']})")
+            errors.append(f"Slide 14 step 4 frame check (C1): animation did not finish (frames={s9_frame_res['frames']})")
 
         s7_frame_res = page.evaluate("""() => new Promise((resolve) => {
-          window.DECK.goTo(7, 1, false);
+          window.DECK.goTo(11, 1, false);
           const svg = document.getElementById("s7-svg");
           const fcPath = svg.querySelector('path[stroke="#1d1d1f"]');
           const actPath = svg.querySelector('path[stroke="#0066cc"][stroke-width="3.4"]');
@@ -620,20 +655,20 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
         })""")
         if s7_frame_res["totalViolations"] > 0:
             errors.append(
-                f"Slide 7 step 2 frame check ({s7_frame_res['totalViolations']} violation(s) in {s7_frame_res['frames']} frames, maxLead={s7_frame_res['maxLead']}): "
+                f"Slide 11 step 2 frame check ({s7_frame_res['totalViolations']} violation(s) in {s7_frame_res['frames']} frames, maxLead={s7_frame_res['maxLead']}): "
                 f"{s7_frame_res['violations'][0]}"
             )
         if s7_frame_res["maxLead"] != 1 or not s7_frame_res["done"]:
             errors.append(
-                f"Slide 7 step 2 frame check (C1): expected maxLead=1 and done=True, got maxLead={s7_frame_res['maxLead']} done={s7_frame_res['done']}"
+                f"Slide 11 step 2 frame check (C1): expected maxLead=1 and done=True, got maxLead={s7_frame_res['maxLead']} done={s7_frame_res['done']}"
             )
 
-        # 8d. Slide 4 heatmap integer canvas multiple check (B1 / C5)
+        # 8d. Appliances heatmap integer canvas multiple check (Slide 7, B1 / C5)
         for vw, vh, dpr in [(2560, 1440, 1), (1366, 768, 1), (1366, 768, 2)]:
             hm_ctx = browser.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=dpr)
             hm_page = hm_ctx.new_page()
             attach_monitors(hm_page, allowed_origin, errors)
-            hm_page.goto(f"{url}#4.1", wait_until="networkidle")
+            hm_page.goto(f"{url}#7.1", wait_until="networkidle")
             hm_page.wait_for_timeout(40)
             dims = hm_page.evaluate("""() => {
               const c = document.getElementById("s4-canvas");
@@ -641,7 +676,7 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
             }""")
             if dims["w"] <= 0 or dims["w"] % 1104 != 0 or dims["h"] <= 0 or dims["h"] % 576 != 0:
                 errors.append(
-                    f"Slide 4 heatmap canvas check (C5) at {vw}x{vh} dpr={dpr}: "
+                    f"Slide 7 heatmap canvas check (C5) at {vw}x{vh} dpr={dpr}: "
                     f"got {dims['w']}x{dims['h']}, expected whole multiples of 1104x576"
                 )
             hm_ctx.close()
@@ -654,12 +689,12 @@ def run_primary_checks(url, allowed_origin, facts_map, shots_dir, all_steps):
         rm_page = rm_context.new_page()
         attach_monitors(rm_page, allowed_origin, errors)
         rm_page.goto(url, wait_until="networkidle")
-        # Advance into Slide 4 Build 1 and verify counter reaches 19,735 immediately with zero delay
-        rm_page.goto(f"{url}#4.0", wait_until="networkidle")
+        # Advance into Slide 7 Build 1 and verify counter reaches 19,735 immediately with zero delay
+        rm_page.goto(f"{url}#7.0", wait_until="networkidle")
         rm_page.keyboard.press("ArrowRight")
         counter_now = rm_page.locator("#s4-counter").text_content().strip()
         if counter_now != facts_map["app_readings"]:
-            errors.append(f"Reduced motion Slide 4 step 1 counter was {counter_now!r}, expected {facts_map['app_readings']!r}")
+            errors.append(f"Reduced motion Slide 7 step 1 counter was {counter_now!r}, expected {facts_map['app_readings']!r}")
         rm_context.close()
 
         context.close()
@@ -675,7 +710,7 @@ def check_viewport(url, allowed_origin, vw, vh):
         context = browser.new_context(viewport={"width": vw, "height": vh})
         page = context.new_page()
         attach_monitors(page, allowed_origin, errors)
-        page.goto(f"{url}#11.3", wait_until="networkidle")
+        page.goto(f"{url}#17.3", wait_until="networkidle")
         page.wait_for_timeout(60)
         info = page.evaluate("""([vw, vh]) => {
           const rect = document.getElementById("stage").getBoundingClientRect();

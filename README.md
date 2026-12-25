@@ -1,6 +1,6 @@
 # Forecasting Melbourne Temperature and Household Appliance Energy
 
-A 14-slide static web presentation comparing Simple Exponential Smoothing (one-step-ahead forecasting) on two real time series: Melbourne daily minimum temperature (1981 to 1990) and Belgian household appliance energy every ten minutes (January to May 2016).
+A 21-slide static web presentation comparing Simple Exponential Smoothing (one-step-ahead forecasting) on two real time series: Melbourne daily minimum temperature (1981 to 1990) and Belgian household appliance energy every ten minutes (January to May 2016).
 
 Built with plain HTML, CSS, SVG, Canvas, and JavaScript. No frameworks, no bundlers, and no external network requests. All forecasts shown on the charts are computed in the browser from the real series in `assets/data/series.js`.
 
@@ -24,26 +24,28 @@ Then visit `http://localhost:8000/`.
 - `ArrowRight`, `ArrowDown`, `PageDown`, `Space`, `Enter`: next build step, then next slide
 - `ArrowLeft`, `ArrowUp`, `PageUp`, `Shift+Space`: previous build step, or previous slide in its final state
 - `Home`: open Slide 1 and replay its opening
-- `End`: jump to Slide 14
+- `End`: jump to Slide 21
 - `F`: toggle fullscreen
 - Touch swipe left / right: next / previous
-- Direct links: `#7` opens Slide 7 at step 0; `#7.2` opens Slide 7 at step 2 with no animation
+- Direct links: `#11` opens Slide 11 at step 0; `#11.2` opens Slide 11 at step 2 with no animation
 - On-screen `Prev`, `Next`, and `Fullscreen` buttons and the mouse pointer hide after 2 seconds without pointer movement for clean screen recording
 
 ## Folder map
 
-- `index.html`: semantic 14-slide markup and approved slide text
+- `index.html`: semantic 21-slide markup and approved slide text
 - `styles/deck.css`: visual tokens, 1920x1080 fixed stage scaling, typography, and layout
 - `scripts/deck.js`: navigation, build stepping, URL hash, fullscreen, idle hiding, reduced motion
 - `scripts/charts.js`: in-browser SES recursion, summary calculations, min-max downsampling, SVG/Canvas helpers
-- `scripts/slides.js`: per-slide chart renderers and build animations (Slides 1 to 13)
+- `scripts/slides.js`: per-slide chart renderers and build animations for the 13 chart slides
 - `assets/data/series.js`: compact real-data module generated from the cleaned CSVs
 - `tools/build_data.py`: regenerates `assets/data/series.js` from the cleaned CSV files
-- `tests/check_numbers.py`: recalculates all 78 facts from `series.js`, checks `index.html` facts and unmarked digits, and verifies repository text rules
-- `tests/check_deck.py`: Playwright verification across 14 slides, 49 build states, live chart facts, keyboard/touch/hash/fullscreen navigation, layout overflow/overlap, font floor (26 px), reduced motion, and 5 viewports
+- `tests/check_numbers.py`: recalculates all 78 facts from `series.js`, checks `index.html` facts, unmarked digits, member/speaker/closing slide structure, and repository text rules
+- `tests/check_deck.py`: Playwright verification across 21 slides, 56 build states, live chart facts, keyboard/touch/hash/fullscreen navigation, closing chrome visibility, layout overflow/overlap, font floor (26 px), reduced motion, and 5 viewports
 - `design/`: approved outline (`presentation_outline.md`), visual system, animation specification, and the pre-build `design/layout_proposals.md` document
 - `research/`: source inventory, extracted technical content, and independent audit
 - `.github/workflows/pages.yml`: CI check and GitHub Pages deployment workflow
+
+Slide numbers in `design/` and `research/` refer to the first, 14-slide version.
 
 ## Rebuild the data file
 

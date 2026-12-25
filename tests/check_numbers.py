@@ -480,22 +480,91 @@ def find_slides(root):
     return slides
 
 
-def is_reference_slide(slide):
-    meta = " ".join(str(slide.attrs.get(k, "")) for k in ("id", "class", "data-slide", "aria-label")).lower()
-    if "reference" in meta:
-        return True
-    for node in descendants(slide):
-        classes = node.attrs.get("class", "").lower()
-        looks_like_heading = (
-            node.tag in ("h1", "h2", "h3", "h4", "h5", "h6")
-            or "headline" in classes
-            or "title" in classes
-        )
-        if looks_like_heading:
-            label = normalize(text_content(node)).strip(" .:").lower()
-            if label in ("references", "reference"):
-                return True
-    return False
+def has_class(node, name):
+    return name in node.attrs.get("class", "").split()
+
+
+def check_slide_structure(root, slides):
+    errors = []
+    member_slides = [s for s in slides if has_class(s, "slide-members")]
+    member_names = []
+    member_ids = []
+    allowed_id_nodes = set()
+
+    if len(member_slides) != 1:
+        errors.append(f"expected exactly 1 slide-members slide, found {len(member_slides)}")
+    else:
+        ms = member_slides[0]
+        tbodies = [n for n in descendants(ms) if n.tag == "tbody"]
+        if len(tbodies) != 1:
+            errors.append(f"slide-members: expected 1 tbody, found {len(tbodies)}")
+        else:
+            rows = [c for c in tbodies[0].children if isinstance(c, Node) and c.tag == "tr"]
+            if len(rows) != 6:
+                errors.append(f"slide-members: expected 6 body rows, found {len(rows)}")
+            for idx, row in enumerate(rows, 1):
+                cells = [c for c in row.children if isinstance(c, Node) and c.tag == "td"]
+                if len(cells) != 3:
+                    errors.append(f"slide-members row {idx}: expected 3 cells, found {len(cells)}")
+                    continue
+                name_cell, id_cell, contrib_cell = cells
+                if not has_class(name_cell, "member-name"):
+                    errors.append(f"slide-members row {idx}: first cell missing class 'member-name'")
+                if not has_class(id_cell, "member-id"):
+                    errors.append(f"slide-members row {idx}: second cell missing class 'member-id'")
+                else:
+                    allowed_id_nodes.add(id(id_cell))
+                name = normalize(text_content(name_cell))
+                sid = normalize(text_content(id_cell))
+                contrib = normalize(text_content(contrib_cell))
+                if not name or re.search(r"\d", name):
+                    errors.append(f"slide-members row {idx}: invalid member name {name!r}")
+                else:
+                    member_names.append(name)
+                if not re.fullmatch(r"IELSIU\d{5}", sid):
+                    errors.append(f"slide-members row {idx}: invalid student ID format")
+                else:
+                    member_ids.append(sid)
+                if contrib != "100%":
+                    errors.append(f"slide-members row {idx}: contribution {contrib!r}, expected '100%'")
+
+        if len(set(member_names)) != len(member_names):
+            errors.append("slide-members: duplicate member names")
+        if len(set(member_ids)) != len(member_ids):
+            errors.append("slide-members: duplicate student IDs")
+
+    for node in descendants(root):
+        if node.tag == "td" and has_class(node, "member-id") and id(node) not in allowed_id_nodes:
+            errors.append("unexpected td.member-id outside slide-members table")
+
+    speaker_slides = [s for s in slides if has_class(s, "slide-speaker")]
+    speaker_names = []
+    if len(speaker_slides) != 6:
+        errors.append(f"expected exactly 6 slide-speaker slides, found {len(speaker_slides)}")
+    for idx, sp in enumerate(speaker_slides, 1):
+        name_nodes = [n for n in descendants(sp) if has_class(n, "speaker-name")]
+        if len(name_nodes) != 1:
+            errors.append(f"slide-speaker #{idx}: expected 1 speaker-name element, found {len(name_nodes)}")
+            continue
+        speaker_names.append(normalize(text_content(name_nodes[0])))
+
+    if len(set(speaker_names)) != len(speaker_names):
+        errors.append("slide-speaker: duplicate speaker names")
+    if member_names and (len(speaker_names) != len(member_names) or set(speaker_names) != set(member_names)):
+        errors.append("slide-speaker names do not match slide-members names one-to-one")
+
+    closing_slides = [s for s in slides if has_class(s, "slide-closing")]
+    if len(closing_slides) != 1:
+        errors.append(f"expected exactly 1 slide-closing slide, found {len(closing_slides)}")
+    else:
+        cs = closing_slides[0]
+        if cs is not slides[-1]:
+            errors.append("slide-closing must be the last slide")
+        closing_text = slide_visible_text(cs)
+        if closing_text != "Thank you so much for listening":
+            errors.append(f"slide-closing visible text is {closing_text!r}, expected 'Thank you so much for listening'")
+
+    return errors
 
 
 def is_page_counter(node):
@@ -599,8 +668,10 @@ def check_page(path, facts_map):
                     f"slide {slide_of(node)}: data-fact {key!r} shows {shown!r}, expected {facts_map[key]!r}"
                 )
 
+    errors.extend(check_slide_structure(root, slides))
+
     for number, slide in enumerate(slides, 1):
-        if is_reference_slide(slide):
+        if has_class(slide, "slide-members"):
             continue
         remaining = slide_visible_text(slide)
         for _, pattern in ALLOW_PATTERNS:
@@ -638,6 +709,9 @@ def git_paths():
     return sorted(paths)
 
 
+MEMBER_ID_CELL = re.compile(r'(<td\s+class="member-id">)[^<]*(</td>)')
+
+
 def check_repo_text():
     errors = []
     checked = 0
@@ -667,8 +741,9 @@ def check_repo_text():
             errors.append(f"{rel}: contains docs.google")
         if "/Users/" in text:
             errors.append(f"{rel}: contains /Users/")
+        id_text = MEMBER_ID_CELL.sub(r"\1\2", text) if rel == "index.html" else text
         for pattern in STUDENT_PATTERNS:
-            if pattern.search(text):
+            if pattern.search(id_text):
                 errors.append(f"{rel}: matches a student ID pattern")
                 break
     return errors, checked

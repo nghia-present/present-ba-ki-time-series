@@ -3315,20 +3315,21 @@
   function initAll(scale, dpr) {
     if (!window.SERIES) return {};
     const model = C.computeModel(window.SERIES);
+    // Function numbers name the charts; keys are the slide numbers in the deck.
     const ctrls = {
       1: createSlide1(model),
-      2: createSlide2(model),
-      3: createSlide3(model),
-      4: createSlide4(model),
-      5: createSlide5(model),
-      6: createSlide6(model),
-      7: createSlide7(model),
-      8: createSlide8(model),
-      9: createSlide9(model),
-      10: createSlide10(model),
-      11: createSlide11(model),
-      12: createSlide12(model),
-      13: createSlide13(model)
+      4: createSlide2(model),
+      5: createSlide3(model),
+      7: createSlide4(model),
+      8: createSlide5(model),
+      10: createSlide6(model),
+      11: createSlide7(model),
+      13: createSlide8(model),
+      14: createSlide9(model),
+      16: createSlide10(model),
+      17: createSlide11(model),
+      19: createSlide12(model),
+      20: createSlide13(model)
     };
     Object.values(ctrls).forEach((c) => {
       if (typeof c.resize === "function") c.resize(scale, dpr);
